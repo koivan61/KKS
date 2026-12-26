@@ -51,12 +51,12 @@
 <title>KKS — Debrief</title>
 <style>
 :root{
-  --bg:rgb(184, 184, 184); --panel:#cdcdcd; --panel2:#c6c6c6; --panel3:#bcbcbc;
+  --bg:rgb(184, 184, 184); --panel:#dedede; --panel2:#d4d4d4; --panel3:#c9c9c9;
   --border:#989898; --border2:#8a8a8a;
   --text:#141414; --muted:#454545; --muted2:#4f4f4f;
   --pos-text:#4d4d4d; --red:rgb(0, 0, 0); --red-dim:rgb(0, 0, 0); --green:rgb(117, 117, 117); --green2:rgb(117, 117, 117);
   --cyan:#0f7d94; --purple:#b02ec4; --amber:#9a6206;
-  --radius:10px;
+  --radius:14px;
 }
 *{box-sizing:border-box}
 html,body{background:var(--bg);color:var(--text)}
@@ -253,6 +253,16 @@ input[type=range].rs-range{width:170px;accent-color:#000;min-height:36px}
 .scard-link{cursor:pointer;transition:border-color .15s}
 .scard-link:hover{border-color:#5f5f5f}
 .scard-arrow{float:right;font-weight:400}
+.fresh{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.fresh .dot{width:8px;height:8px;border-radius:50%;background:#8a8a8a;flex:none}
+.fresh.live .dot{background:#2e7d32}
+.fresh.stale .dot{background:#b26a00}
+.fresh.snap .dot{background:#9e2b25}
+.skel{position:relative;overflow:hidden;color:transparent!important}
+.skel *{visibility:hidden}
+.skel::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,rgba(0,0,0,.04) 40%,rgba(0,0,0,.10) 50%,rgba(0,0,0,.04) 60%);background-size:200% 100%;animation:skel 1.2s infinite}
+@keyframes skel{from{background-position:180% 0}to{background-position:-20% 0}}
+@media(prefers-reduced-motion:reduce){.skel::after{animation:none}}
 table.data td,table.data th,.scard .v,.tape-card .v{font-variant-numeric:tabular-nums}
 .tscroll{overflow:auto;max-height:75vh}
 .tscroll thead th{position:sticky;top:0;z-index:5;background:var(--panel2)}
@@ -261,9 +271,53 @@ table.data tbody tr:hover{background:rgba(255,255,255,.18)}
 @media (pointer:coarse){button,select,input{min-height:44px}.icon-btn{width:44px;height:44px}.top-links a{padding:12px 10px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .data-freshness{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* ===== v2 redesign 2026-12-26: labeled sidebar + cockpit ===== */
+body{display:flex;align-items:flex-start}
+.shell-main{flex:1;min-width:0}
+.side{width:152px;flex:none;background:#2b2b2b;display:flex;flex-direction:column;padding:16px 10px;gap:4px;position:sticky;top:0;height:100vh;z-index:30}
+.side .logo{width:26px;height:26px;background:#000;border:2px solid #e8e8e8;margin:0 0 6px 10px}
+.side .brand2{color:#fff;font-weight:800;letter-spacing:.14em;font-size:15px;margin:0 0 18px 10px}
+.side .brand2 small{display:block;color:#888;font-weight:600;letter-spacing:.06em;font-size:10.5px;margin-top:2px}
+.side a{height:42px;border-radius:10px;display:flex;align-items:center;gap:8px;padding:0 10px;color:#bdbdbd;font-size:13px;white-space:nowrap}
+.side a:hover{background:#3d3d3d;color:#fff}
+.side a.active{background:#e8e8e8;color:#111;font-weight:700}
+.side a .ic{font-size:15px;width:17px;text-align:center;flex:none}
+.side a .num2{margin-left:auto;font-size:11px;color:#777}
+.side a.active .num2{color:#555}
+.side .sp{flex:1}
+.side .kbd{color:#777;font-size:11px;padding:0 12px;line-height:1.6}
+.top-links,.page-select,.topbar .brand{display:none!important}
+.topbar{padding:12px 20px}
+.wrap{max-width:none;padding:10px 20px 32px}
+.scard,.panel,.tape-card,.stat-card,.bidx-card,.pos2-card,.bigchart{border-color:#9a9a9a}
+.scard .kicker{font-size:11px;letter-spacing:.16em}
+.tape-card{border-radius:12px}
+.rs-heat{display:inline-block;min-width:34px;text-align:center;padding:4px 6px;border-radius:6px;font-weight:800}
+.tabbar{display:none}
+@media(max-width:760px){
+  .side{display:none}
+  .wrap{padding:8px 10px 86px}
+  .tabbar{display:flex;position:fixed;bottom:0;left:0;right:0;background:#2b2b2b;padding:8px 2px calc(8px + env(safe-area-inset-bottom));justify-content:space-around;z-index:40}
+  .tabbar a{color:#bdbdbd;font-size:10px;text-align:center;padding:2px 4px;border-radius:8px}
+  .tabbar a.active{color:#fff;font-weight:700;background:#3d3d3d}
+  .tabbar a div{font-size:17px;line-height:1.2}
+}
 </style>
 </head>
 <body>
+<nav class="side" aria-label="Sections">
+  <div class="logo" title="KKS"></div><div class="brand2">KKS<small>MARKET DEBRIEF</small></div>
+  <a href="#debrief" data-page="debrief" class="active"><span class="ic">▦</span>Debrief</a>
+  <a href="#environment" data-page="environment" class=""><span class="ic">◐</span>Breadth</a>
+  <a href="#leadership" data-page="leadership" class=""><span class="ic">↗</span>Market Strength</a>
+  <a href="#industries" data-page="industries" class=""><span class="ic">▤</span>Industries</a>
+  <a href="#positioning" data-page="positioning" class=""><span class="ic">⚖</span>Positioning</a>
+  <a href="#liquid" data-page="liquid" class=""><span class="ic">◆</span>Liquid</a>
+  <a href="#rs-screener" data-page="rs-screener" class=""><span class="ic">★</span>RS Screener</a>
+  <div class="sp"></div><div class="kbd">Keys 1–7 switch section</div>
+</nav>
+<div class="shell-main">
 <header class="topbar">
   <div class="brand"><span class="brand-dot">◉</span> KKS</div>
   <select class="page-select" id="pageSelect" aria-label="Page">
@@ -286,7 +340,7 @@ table.data tbody tr:hover{background:rgba(255,255,255,.18)}
   </nav>
 </header>
 
-<div class="subbar"><div>Based on close <b id="basedOn">2026-11-20</b> <span id="sessionNote" style="color:var(--muted)">· Friday session</span></div><div>1D = last session · 1M = 21 sessions · strength benchmark RSP</div></div>
+<div class="subbar"><div>Based on close <b id="basedOn">2026-11-20</b> <span id="sessionNote" style="color:var(--muted)">· Friday session</span></div><div><span class="fresh" id="freshPill"><span class="dot"></span><span id="freshText">Loading data…</span></span> · 1D = last session · 1M = 21 sessions · strength benchmark RSP</div></div>
 
 <main class="wrap">
  <div class="page active" id="page-debrief">
@@ -333,8 +387,13 @@ table.data tbody tr:hover{background:rgba(255,255,255,.18)}
     <p class="foot-note">Daily changes show price response, not measured fund flows. Historical views use records available by the selected close; older COT release dates may be estimated. Sources: intraday &amp; daily prices via Stooq / Yahoo Finance, COT via CFTC, charts reference TradingView.</p>
   </section>
 
+  <section class="panel" id="rsPreviewPanel" style="margin-top:12px">
+    <div class="panel-head"><div><h3 style="font-size:17px">RS Screener</h3><p id="rsPreviewSub">Top relative strength · O'Neil RS rating</p></div><a class="explore" href="#rs-screener">Open full screener <span>↗</span></a></div>
+    <div class="tscroll"><table class="data" id="rsPreviewTable" style="margin-top:10px"></table></div>
+  </section>
+
   <div class="tv-note">
-    <p><b style="color:var(--text)">How this page works:</b> Pick a close date above ( − / + step through trading sessions, Latest jumps to the newest close). Every panel — tape, breadth, sectors, industries and positioning — re-renders for that close, benchmarked to RSP. 1M always means the trailing 21 sessions. Use the page menu (top left) to switch between Debrief, Breadth, Market Strength, Industry Group Strength, Positioning, Liquid Leadership and RS Screener — the selected close carries across all seven pages.</p>
+    <p><b style="color:var(--text)">How this page works:</b> Pick a close date above ( − / + step through trading sessions, Latest jumps to the newest close). Every panel — tape, breadth, sectors, industries and positioning — re-renders for that close, benchmarked to RSP. 1M always means the trailing 21 sessions. Use the sidebar to switch between Debrief, Breadth, Market Strength, Industry Group Strength, Positioning, Liquid Leadership and RS Screener — the selected close carries across all seven pages.</p>
     <a href="https://i-manage-risk.github.io/NEL/#debrief" target="_blank" rel="noopener">Original NEL ↗</a>
   </div>
  </div><!-- /page-debrief -->
@@ -569,7 +628,7 @@ function route(){
   curPage=h;
   var ps=document.querySelectorAll('.page'), i;
   for(i=0;i<ps.length;i++) ps[i].classList.toggle('active', ps[i].id==='page-'+h);
-  var links=document.querySelectorAll('.top-links a');
+  var links=document.querySelectorAll('.top-links a, .side a, .tabbar a');
   for(i=0;i<links.length;i++) links[i].classList.toggle('active', links[i].getAttribute('data-page')===h);
   var sel=document.getElementById('pageSelect'); if(sel && sel.value!==h) sel.value=h;
   document.title='KKS — '+PAGES[h];
@@ -1349,9 +1408,28 @@ function applyHistory(json){
   render(curDate());
   renderPage();
 }
+function setFresh(state, text){
+  var pill=document.getElementById('freshPill'), t=document.getElementById('freshText');
+  if(pill) pill.className='fresh '+state;
+  if(t) t.textContent=text;
+}
+function skelOn(){
+  ['summaryCards','tapeGrid'].forEach(function(id){ var el=document.getElementById(id); if(el) el.classList.add('skel'); });
+}
+function skelOff(){
+  ['summaryCards','tapeGrid'].forEach(function(id){ var el=document.getElementById(id); if(el) el.classList.remove('skel'); });
+}
 function loadHistory(){
-  if(typeof fetch!=='function') return;
-  fetch('data/history.json').then(function(r){ if(!r.ok) throw new Error('history '+r.status); return r.json(); }).then(applyHistory).catch(function(){ /* embedded snapshot stays */ });
+  if(typeof fetch!=='function'){ setFresh('snap','Snapshot data'); return; }
+  skelOn();
+  fetch('data/history.json').then(function(r){ if(!r.ok) throw new Error('history '+r.status); return r.json(); }).then(function(json){
+    applyHistory(json);
+    skelOff();
+    var latest=DATES[DATES.length-1];
+    var ageDays=Math.floor((Date.now()-new Date(latest+'T21:00:00Z').getTime())/86400000);
+    if(ageDays<=3) setFresh('live','Live · close '+latest);
+    else setFresh('stale','Close '+latest+' · '+ageDays+'d old');
+  }).catch(function(){ skelOff(); setFresh('snap','Snapshot · live data unavailable'); });
 }
 
 // ================= data/industry_weekly.json (Industries Charts view) =================
@@ -1495,6 +1573,23 @@ function rsFiltered(){
   });
   return {shown:out, total:rows.length};
 }
+function renderRSPreview(){
+  var tbl=document.getElementById('rsPreviewTable'); if(!tbl) return;
+  var rows=rsRowsForDate().slice().sort(function(a,b){ return b.rs_rating-a.rs_rating; }).slice(0,8);
+  var head='<thead><tr><th>Ticker</th><th>Name</th><th>Industry</th><th>Price</th><th>1D %</th><th>RS 1M</th><th>RS 3M</th><th>RS 6M</th><th>O\'Neil RS</th><th>ADR %</th><th>Avg $ Vol</th></tr></thead>';
+  var body=rows.map(function(r){
+    return '<tr><td><b>'+r.ticker+'</b></td><td>'+r.name+'</td><td>'+r.industry+'</td><td>'+r.price.toFixed(2)+'</td><td class="'+cls(r.ret_1d_pct)+'">'+fmt(r.ret_1d_pct)+'</td><td>'+rsHeat(r.rs_1m)+'</td><td>'+rsHeat(r.rs_3m)+'</td><td>'+rsHeat(r.rs_6m)+'</td><td>'+rsHeat(r.rs_rating)+'</td><td>'+r.adr_pct.toFixed(1)+'</td><td>$'+Math.round(r.avg_dollar_vol_m)+'M</td></tr>';
+  }).join('');
+  tbl.innerHTML=head+'<tbody>'+body+'</tbody>';
+  var sub=document.getElementById('rsPreviewSub');
+  if(sub) sub.textContent='Top 8 by O\'Neil RS · '+(RS_META.preview?'preview sample':RS_META.date);
+}
+function rsHeat(v){
+  if(v==null||isNaN(v)) return '—';
+  var sh=Math.round(242-Math.max(0,Math.min(99,v))*1.85);
+  var col=sh<105?'#fff':'#141414';
+  return '<span class="rs-heat" style="background:rgb('+sh+','+sh+','+sh+');color:'+col+'">'+v+'</span>';
+}
 function rsEmaHTML(r){
   function d(on,lab){ return '<span class="rs-dot '+(on?'on':'off')+'" title="9 EMA '+lab+': '+(on?'above':'below')+'">'+lab+'</span>'; }
   return '<span class="rs-ema">'+d(r.ema_9d,'D')+d(r.ema_9w,'W')+d(r.ema_9m,'M')+'</span>';
@@ -1515,11 +1610,11 @@ function rsTableHTML(shown){
       +'<td class="'+cls(r.ret_3m_pct)+'">'+fmt(r.ret_3m_pct)+'</td>'
       +'<td class="'+cls(r.ret_6m_pct)+'">'+fmt(r.ret_6m_pct)+'</td>'
       +'<td><span class="pill '+(r.rs_1m_vs_rsp_pct>=0?'g':'r')+'">'+fmt(r.rs_1m_vs_rsp_pct)+'</span></td>'
-      +'<td style="font-weight:800">'+r.rs_pct+'</td>'
-      +'<td style="font-weight:800">'+(r.rs_1m==null?'—':r.rs_1m)+'</td>'
-      +'<td style="font-weight:800">'+(r.rs_3m==null?'—':r.rs_3m)+'</td>'
-      +'<td style="font-weight:800">'+(r.rs_6m==null?'—':r.rs_6m)+'</td>'
-      +'<td><span class="rs-rating '+(r.rs_rating>=80?'hi':(r.rs_rating<30?'lo':''))+'">'+r.rs_rating+'</span></td>'
+      +'<td>'+rsHeat(r.rs_pct)+'</td>'
+      +'<td>'+rsHeat(r.rs_1m)+'</td>'
+      +'<td>'+rsHeat(r.rs_3m)+'</td>'
+      +'<td>'+rsHeat(r.rs_6m)+'</td>'
+      +'<td>'+rsHeat(r.rs_rating)+'</td>'
       +'<td class="'+cls(r.ext_50d_pct)+'">'+fmt(r.ext_50d_pct)+'</td>'
       +'<td>'+(Math.round(r.adr_pct*10)/10)+'%</td>'
       +'<td>$'+Number(r.avg_dollar_vol_m).toLocaleString()+'M</td>'
@@ -1650,7 +1745,7 @@ function applyRS(json){
     }).filter(function(r){ return r; });
     if(rows.length){ RS_BY_DATE[d]=rows; added=true; }
   });
-  if(added && curPage==='rs-screener') renderRSScreener();
+  if(added){ renderRSPreview(); if(curPage==='rs-screener') renderRSScreener(); }
 }
 function loadRS(){
   if(typeof fetch!=='function') return;
@@ -1673,10 +1768,24 @@ function loadRSDate(date){
 
 var RENDERERS={environment:renderBreadth, leadership:renderLeadership, industries:renderIndustries, positioning:renderPositioning, liquid:renderLiquid, 'rs-screener':renderRSScreener};
 route();
+renderRSPreview();
 loadHistory();
 loadRS();
 loadIndWeekly();
 
+</script>
+</div>
+<nav class="tabbar" aria-label="Sections"><a href="#debrief" data-page="debrief" class="active"><div>▦</div>Debrief</a><a href="#environment" data-page="environment" class=""><div>◐</div>Breadth</a><a href="#leadership" data-page="leadership" class=""><div>↗</div>Strength</a><a href="#industries" data-page="industries" class=""><div>▤</div>Industries</a><a href="#positioning" data-page="positioning" class=""><div>⚖</div>Positioning</a><a href="#liquid" data-page="liquid" class=""><div>◆</div>Liquid</a><a href="#rs-screener" data-page="rs-screener" class=""><div>★</div>RS</a></nav>
+<script>
+// v2 redesign: keys 1-7 switch sections (ignored while typing)
+document.addEventListener('keydown', function(e){
+  if(e.metaKey||e.ctrlKey||e.altKey) return;
+  var t=e.target, tag=t&&t.tagName;
+  if(tag==='INPUT'||tag==='SELECT'||tag==='TEXTAREA'||(t&&t.isContentEditable)) return;
+  var pages=['debrief','environment','leadership','industries','positioning','liquid','rs-screener'];
+  var i=parseInt(e.key,10)-1;
+  if(i>=0&&i<pages.length) location.hash=pages[i];
+});
 </script>
 </body>
 </html>
