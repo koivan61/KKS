@@ -83,7 +83,7 @@ button,select,input{min-height:36px}
 .wrap{max-width:1560px;margin:0 auto;padding:10px 14px 28px}
 /* Summary cards */
 .summary{display:grid;grid-template-columns:1.1fr 1.15fr 1fr;gap:12px;margin-top:10px}
-.scard{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:20px 20px 18px;min-height:138px}
+.scard{display:block;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:20px 20px 18px;min-height:138px}
 .scard .kicker{font-size:12px;letter-spacing:.14em;color:var(--muted);font-weight:700;text-transform:uppercase}
 .scard h2{margin:8px 0 8px;font-size:22px;line-height:1.15;letter-spacing:-.01em}
 .scard p{margin:3px 0;color:#2e2e2e;font-size:13.5px}
@@ -250,6 +250,9 @@ input[type=range].rs-range{width:170px;accent-color:#000;min-height:36px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* UI audit fixes 2026-12-26 */
+.scard-link{cursor:pointer;transition:border-color .15s}
+.scard-link:hover{border-color:#5f5f5f}
+.scard-arrow{float:right;font-weight:400}
 table.data td,table.data th,.scard .v,.tape-card .v{font-variant-numeric:tabular-nums}
 .tscroll{overflow:auto;max-height:75vh}
 .tscroll thead th{position:sticky;top:0;z-index:5;background:var(--panel2)}
@@ -471,8 +474,10 @@ function render(dateKey){
   document.getElementById('nextBtn').disabled = idx>=DATES.length-1;
   document.getElementById('latestBtn').disabled = dateKey===DATES[DATES.length-1];
 
+  var cardLinks={'Participation':'#environment','Leadership':'#industries','Positioning · 5Y':'#positioning'};
   document.getElementById('summaryCards').innerHTML = s.summary.map(function(c){
-    return '<article class="scard"><div class="kicker">'+c.k+'</div><h2 class="'+c.cls+'">'+c.title+'</h2><p>'+c.l1+'</p><p class="dim">'+c.l2+'</p></article>';
+    var href=cardLinks[c.k]||'#debrief';
+    return '<a class="scard scard-link" href="'+href+'" aria-label="'+c.k+' — open section"><div class="kicker">'+c.k+' <span class="scard-arrow">↗</span></div><h2 class="'+c.cls+'">'+c.title+'</h2><p>'+c.l1+'</p><p class="dim">'+c.l2+'</p></a>';
   }).join('');
 
   document.getElementById('tapeGrid').innerHTML = s.tape.map(function(x){
@@ -1256,6 +1261,25 @@ function applyToSnap(date, ns){
         rows:[['Large specs',p.lg,'#0f7d94'],['Commercials',p.cm,'#b02ec4'],['Small specs',p.sm,'#9a6206']]};
     });
   }
+  // Debrief summary cards derived from live session data (2026-12-26)
+  var cards=[];
+  if(ns.breadth && ns.breadth.daily){
+    var up=ns.breadth.daily[0], dn=ns.breadth.daily[1], net=up-dn;
+    var pTitle = net>=300?'Broad advance':(net<=-300?'Downside pressure':(net>0?'Mixed, improving':'Mixed, narrowing'));
+    cards.push({k:'Participation',title:pTitle,cls:net>0?'pos':(net<0?'neg':''),l1:up.toLocaleString()+' up / '+dn.toLocaleString()+' down · net '+(net>0?'+':'')+net.toLocaleString(),l2:'Daily ±4% breadth · '+date});
+  }
+  if(ns.industries && ns.industries.length){
+    var lead=ns.industries.slice().sort(function(a,b2){ return b2.rs-a.rs; })[0];
+    cards.push({k:'Leadership',title:lead.t+' · '+lead.name,cls:'',l1:'Strongest industry · '+(lead.rs>0?'+':'')+lead.rs+'% vs RSP over 1M',l2:'Session '+(lead.d1>0?'+':'')+lead.d1+'% · thrust '+lead.thrust+'%'});
+  }
+  if(ns.positioning && ns.positioning.length){
+    var ranked=ns.positioning.slice().sort(function(a,b2){ return Math.abs(b2.lg-50)-Math.abs(a.lg-50); });
+    var top=ranked[0], st2=posStatus(top.lg);
+    var confirmed=ns.positioning.filter(function(p){ return p.lg<=5||p.lg>=95; }).length;
+    cards.push({k:'Positioning · 5Y',title:(top.name||top.etf)+' · '+st2[0],cls:st2[0].indexOf('Short')>=0?'pos':'',l1:'Large specs '+top.lg+'th pct (5Y) · '+confirmed+' confirmed of '+ns.positioning.length+' markets',l2:'COT report '+(ns.posReport||date)});
+  }
+  if(cards.length===3) base.summary=cards;
+  else if(cards.length){ cards.forEach(function(c){ for(var i=0;i<base.summary.length;i++){ if(base.summary[i].k===c.k){ base.summary[i]=c; break; } } }); }
 }
 function mergeBreadthHist(date, ns){
   if(!ns.breadth && !ns.breadthIdx) return;
