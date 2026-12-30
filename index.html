@@ -303,6 +303,16 @@ body{display:flex;align-items:flex-start}
   .tabbar a.active{color:#fff;font-weight:700;background:#3d3d3d}
   .tabbar a div{font-size:17px;line-height:1.2}
 }
+
+.bidx-verdict{float:right;font-size:11px;font-weight:700;letter-spacing:.02em}
+.bidx-bar{position:relative;height:8px;background:#cfcfcf;border:1px solid #8f8f8f;margin:10px 0 6px}
+.bidx-bar i{display:block;height:100%;background:rgb(117,117,117)}
+.bidx-bar em{position:absolute;top:-3px;width:2px;height:12px;background:#000}
+.bidx-deltas{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;margin-bottom:6px}
+.bidx-deltas b{color:var(--text)}
+.breadth-verdict{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:#d6d6d6;border:1px solid #8f8f8f;padding:12px 14px;margin:14px 0;font-size:14px}
+.breadth-verdict b{font-size:16px}
+.breadth-stale{background:#000;color:#fff;padding:10px 14px;margin:12px 0;font-weight:700}
 </style>
 </head>
 <body>
@@ -682,10 +692,10 @@ function bhExact(date){ for(var i=0;i<BHIST.length;i++){ if(BHIST[i].date===date
 // arrive via the breadth_idx field of data/history.json (see normalizeSession /
 // mergeBreadthHist). Sessions without bidx render "—" — values are never invented.
 var BIDX_DEFS=[
-  {key:'mmfi', sym:'MMFI', sub:'All 518 above 50D SMA'},
-  {key:'mmtw', sym:'MMTW', sub:'All 518 above 20D SMA'},
-  {key:'s5tw', sym:'S5TW', sub:'S&P 500 above 20D SMA'},
-  {key:'ndtw', sym:'NDTW', sub:'Nasdaq-100 above 20D SMA'}
+  {key:'mmfi', sym:'MMFI', sub:'All 518 above 50D SMA', thr:40},
+  {key:'mmtw', sym:'MMTW', sub:'All 518 above 20D SMA', thr:50},
+  {key:'s5tw', sym:'S5TW', sub:'S&P 500 above 20D SMA', thr:50},
+  {key:'ndtw', sym:'NDTW', sub:'Nasdaq-100 above 20D SMA', thr:50}
 ];
 function bidxSpark(vals){
   var W=200,H=36,pad=4;
@@ -707,9 +717,15 @@ function breadthIdxHTML(date, upto){
   var tiles=BIDX_DEFS.map(function(def){
     var v=(cur && cur[def.key]!=null) ? cur[def.key] : null;
     var series=upto.filter(function(r){ return r.bidx && r.bidx[def.key]!=null; }).map(function(r){ return r.bidx[def.key]; });
-    return '<article class="bidx-card"><div class="sym">'+def.sym+'</div>'
+    var prev=series.length>1?series[series.length-2]:null, prev5=series.length>5?series[series.length-6]:null;
+    function dlt(x){ return x==null||v==null?'—':((v-x>0?'+':'')+(Math.round((v-x)*10)/10).toFixed(1)+' pp'); }
+    var verdict=v==null?'No data':(v>=def.thr?'Above '+def.thr+' line':'Below '+def.thr+' line');
+    var bar=v==null?0:Math.max(0,Math.min(100,v));
+    return '<article class="bidx-card"><div class="sym">'+def.sym+' <span class="bidx-verdict '+(v!=null&&v>=def.thr?'pos':'neg')+'">'+verdict+'</span></div>'
       +'<div class="val">'+(v==null?'—':(Math.round(v*10)/10).toFixed(1)+'%')+'</div>'
       +'<div class="sub">'+def.sub+'</div>'
+      +'<div class="bidx-bar" role="img" aria-label="'+def.sym+' '+(v==null?'no data':v+' percent, threshold '+def.thr)+'"><i style="width:'+bar+'%"></i><em style="left:'+def.thr+'%"></em></div>'
+      +'<div class="bidx-deltas"><span>1D <b>'+dlt(prev)+'</b></span><span>5D <b>'+dlt(prev5)+'</b></span><span>Line <b>'+def.thr+'%</b></span></div>'
       + bidxSpark(series)
       +'</article>';
   }).join('');
@@ -719,7 +735,7 @@ function breadthIdxHTML(date, upto){
 }
 
 var bPeriod='1M';
-var BPERIODS=[['1W','Fast',5],['1M','Swing',21],['3M','Trend',63],['6M','Cycle',120],['1Y','Long',120],['3Y','Regime',120],['5Y','Secular',120],['All time','',120]];
+var BPERIODS=[['1W','Fast',5],['1M','Swing',21],['3M','Trend',63],['6M','Cycle',126],['All','Real history',10000]];
 function breadthChart(rows){
   var W=920,H=270,pl=44,pr=56,pt=14,pb=26, iw=W-pl-pr, ih=H-pt-pb;
   var spMin=Math.min.apply(null,rows.map(function(r){return r.spx;})), spMax=Math.max.apply(null,rows.map(function(r){return r.spx;}));
@@ -740,10 +756,39 @@ function breadthChart(rows){
     + '</svg>'
     + '<div class="legend"><span><i style="background:#141414"></i>Above 40D % (left)</span><span><i style="background:rgb(117,117,117)"></i>SPX (right, dashed)</span></div>';
 }
+
+function bidxChart(rows){
+  var data=rows.filter(function(r){return r.bidx&&(r.bidx.mmfi!=null||r.bidx.mmtw!=null);});
+  if(data.length<2) return '<p class="foot-note">Breadth index history starts 2026-11-19 — not enough sessions to chart yet.</p>';
+  var W=920,H=280,pl=44,pr=70,pt=16,pb=28,iw=W-pl-pr,ih=H-pt-pb;
+  function X(i){return pl+i*iw/(data.length-1);} function Y(v){return pt+(100-v)/100*ih;}
+  function path(key){var d='',started=false;data.forEach(function(r,i){var v=r.bidx[key];if(v==null)return;d+=(started?' L':'M')+X(i).toFixed(1)+','+Y(v).toFixed(1);started=true;});return d;}
+  var grid='';[0,25,40,50,75,100].forEach(function(g){var hot=(g===40||g===50);grid+='<line x1="'+pl+'" y1="'+Y(g)+'" x2="'+(W-pr)+'" y2="'+Y(g)+'" stroke="'+(hot?'#000':'#a6a6a6')+'" stroke-width="'+(hot?1.4:1)+'" '+(hot?'stroke-dasharray="6 3"':'')+'/><text x="'+(pl-6)+'" y="'+(Y(g)+4)+'" text-anchor="end" font-size="10.5" fill="#333">'+g+'%</text>';});
+  var last=data[data.length-1].bidx;
+  function lab(key,name,y){return last[key]==null?'':'<text x="'+(W-pr+6)+'" y="'+(Y(last[key])+4)+'" font-size="11" font-weight="700" fill="#111">'+name+' '+last[key].toFixed(1)+'</text>';}
+  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="MMFI and MMTW history with 40 and 50 percent threshold lines">'+grid
+    +'<path d="'+path('mmfi')+'" fill="none" stroke="#000" stroke-width="2.2"/>'
+    +'<path d="'+path('mmtw')+'" fill="none" stroke="rgb(117,117,117)" stroke-width="2"/>'
+    +'<path d="'+path('s5tw')+'" fill="none" stroke="#555" stroke-width="1.2" stroke-dasharray="2 3"/>'
+    +'<path d="'+path('ndtw')+'" fill="none" stroke="#888" stroke-width="1.2" stroke-dasharray="8 3"/>'
+    +lab('mmfi','MMFI')+lab('mmtw','MMTW')
+    +'<text x="'+pl+'" y="'+(H-6)+'" font-size="10.5" fill="#595959">'+data[0].date+'</text><text x="'+(W-pr)+'" y="'+(H-6)+'" text-anchor="end" font-size="10.5" fill="#595959">'+data[data.length-1].date+'</text></svg>'
+    +'<div class="legend"><span><i style="background:#000"></i>MMFI (50D, line 40)</span><span><i style="background:rgb(117,117,117)"></i>MMTW (20D, line 50)</span><span>S5TW dotted · NDTW dashed</span></div>';
+}
+
+function breadthVerdictHTML(date, upto){
+  var rows=upto.filter(function(r){return r.bidx;}); var cur=rows.length?rows[rows.length-1]:null;
+  var age=Math.floor((Date.now()-new Date(date+'T21:00:00Z').getTime())/86400000);
+  var stale=age>3?'<div class="breadth-stale">Stale: latest close is '+date+' ('+age+' days old). Daily update may have failed — check GitHub Actions.</div>':'';
+  if(!cur||cur.bidx.mmfi==null) return stale;
+  var b=cur.bidx, ok=(b.mmfi>=40)+(b.mmtw>=50)+(b.s5tw>=50)+(b.ndtw>=50);
+  var word=ok===4?'Broad participation':ok>=2?'Mixed participation':'Narrow participation';
+  return stale+'<div class="breadth-verdict"><b>'+word+'</b><span>'+ok+' of 4 indexes above your lines</span><span>MMFI '+b.mmfi.toFixed(1)+'% / 40</span><span>MMTW '+b.mmtw.toFixed(1)+'% / 50</span><span>Close '+date+'</span></div>';
+}
 function renderBreadth(){
   var el=document.getElementById('page-environment'); if(!el) return;
   var date=curDate(), row=bhRow(date), sc=dScale();
-  var upto=BHIST.filter(function(r){ return r.date<=date; });
+  var upto=BHIST.filter(function(r){ return r.date<=date && r.real; }); if(!upto.length) upto=BHIST.filter(function(r){ return r.date<=date; }); var row=upto[upto.length-1]||row;
   var win=BPERIODS.filter(function(p){return p[0]===bPeriod;})[0] || BPERIODS[1];
   var chartRows=upto.slice(-win[2]);
   function upDown(u,dn){ return '<div class="rowline"><span>Up</span><b class="pos">'+u.toLocaleString()+'</b></div><div class="rowline"><span>Down</span><b class="neg">'+dn.toLocaleString()+'</b></div>'; }
@@ -764,17 +809,19 @@ function renderBreadth(){
       +'<td class="opt">'+r.m25[0].toLocaleString()+'</td><td class="opt">'+r.m25[1].toLocaleString()+'</td>'
       +'<td class="opt">'+r.m50[0].toLocaleString()+'</td><td class="opt">'+r.m50[1].toLocaleString()+'</td>'
       +'<td>'+r.s[0].toLocaleString()+'</td><td>'+r.s[1].toLocaleString()+'</td>'
-      +'<td style="font-weight:700">'+r.above+'%</td><td>'+r.spx.toLocaleString()+'</td></tr>';
+      +'<td style="font-weight:700">'+r.above+'%</td><td>'+(r.bidx&&r.bidx.mmfi!=null?r.bidx.mmfi.toFixed(1)+'%':'—')+'</td><td>'+(r.bidx&&r.bidx.mmtw!=null?r.bidx.mmtw.toFixed(1)+'%':'—')+'</td><td>'+r.spx.toLocaleString()+'</td></tr>';
   }).join('');
   el.innerHTML=
-    '<h2 class="page-title">Breadth</h2><p class="page-sub">Market environment · close '+date+' · participation and thrust across the full US universe</p>'
+    '<h2 class="page-title">Breadth</h2><p class="page-sub">Market environment · close '+date+' · participation and thrust · S&P 500 constituents for counts, S&P 500 + Nasdaq-100 for indexes</p>'
     +'<div class="toolbar" role="group" aria-label="Breadth period">'+btns+'</div>'
+    + breadthVerdictHTML(date, upto)
     +'<section class="stat-grid">'+cards+'</section>'
     + breadthIdxHTML(date, upto)
-    +'<section class="bigchart"><div class="panel-head"><div><h3 style="margin:0;font-size:15px">Above 40-day average vs SPX</h3><p style="margin:3px 0 0;color:var(--muted);font-size:12.5px">'+win[0]+(win[1]?' · '+win[1]:'')+' window · '+chartRows.length+' sessions in this snapshot (history from 2026-06-03)</p></div></div>'+breadthChart(chartRows)+'</section>'
+    +'<section class="bigchart"><div class="panel-head"><div><h3 style="margin:0;font-size:15px">MMFI / MMTW vs your lines</h3><p style="margin:3px 0 0;color:var(--muted);font-size:12.5px">MMFI line 40 · MMTW/S5TW/NDTW line 50 · real sessions only</p></div></div>'+bidxChart(chartRows)+'</section>'
+    +'<section class="bigchart"><div class="panel-head"><div><h3 style="margin:0;font-size:15px">Above 40-day average vs SPX</h3><p style="margin:3px 0 0;color:var(--muted);font-size:12.5px">'+win[0]+(win[1]?' · '+win[1]:'')+' window · '+chartRows.length+' real sessions</p></div></div>'+breadthChart(chartRows)+'</section>'
     +'<div class="sec-head"><h3>History <span class="sub">'+upto.length+' sessions · '+upto[0].date+' to '+date+'</span></h3></div>'
-    +'<section class="panel"><div class="tscroll"><table class="data" aria-label="Breadth history"><thead><tr><th>Date</th><th>Daily ±4% Up</th><th>Daily ±4% Down</th><th>5D ratio</th><th>10D ratio</th><th class="opt">Quarter ±25% Up</th><th class="opt">Quarter ±25% Down</th><th class="opt">Month ±25% Up</th><th class="opt">Month ±25% Down</th><th class="opt">Month ±50% Up</th><th class="opt">Month ±50% Down</th><th>34D ±13% Up</th><th>34D ±13% Down</th><th>Above 40D</th><th>SPX</th></tr></thead><tbody>'+hist+'</tbody></table></div>'
-    +'<p class="foot-note">Breadth counts cover the full US-listed universe. Intraday &amp; daily prices via Stooq / Yahoo Finance; charts reference TradingView. Data loads from data/history.json when available; otherwise the embedded snapshot is shown.</p></section>';
+    +'<section class="panel"><div class="tscroll"><table class="data" aria-label="Breadth history"><thead><tr><th>Date</th><th>Daily ±4% Up</th><th>Daily ±4% Down</th><th>5D ratio</th><th>10D ratio</th><th class="opt">Quarter ±25% Up</th><th class="opt">Quarter ±25% Down</th><th class="opt">Month ±25% Up</th><th class="opt">Month ±25% Down</th><th class="opt">Month ±50% Up</th><th class="opt">Month ±50% Down</th><th>34D ±13% Up</th><th>34D ±13% Down</th><th>Above 40D</th><th>MMFI</th><th>MMTW</th><th>SPX</th></tr></thead><tbody>'+hist+'</tbody></table></div>'
+    +'<p class="foot-note">Breadth counts cover S&P 500 constituents (pipeline universe); indexes cover S&P 500 + Nasdaq-100. Counts are not full-market Stockbee counts. Intraday &amp; daily prices via Stooq / Yahoo Finance; charts reference TradingView. Data loads from data/history.json when available; otherwise the embedded snapshot is shown.</p></section>';
   var bs=el.querySelectorAll('[data-bp]');
   for(var i=0;i<bs.length;i++) bs[i].addEventListener('click', function(){ bPeriod=this.getAttribute('data-bp'); renderBreadth(); });
 }
@@ -1345,7 +1392,7 @@ function mergeBreadthHist(date, ns){
   var b=ns.breadth, prev=bhRow(date), row=null, i;
   for(i=0;i<BHIST.length;i++){ if(BHIST[i].date===date){ row=BHIST[i]; break; } }
   if(!row){ row={date:date, du:prev.du, dd:prev.dd, q:prev.q.slice(), s:prev.s.slice(), m25:prev.m25.slice(), m50:prev.m50.slice(), r5:prev.r5, r10:prev.r10, above:prev.above, spx:prev.spx, pct:prev.pct, bidx:null}; BHIST.push(row); BHIST.sort(function(a,b2){ return a.date<b2.date?-1:1; }); }
-  if(ns.breadthIdx) row.bidx=ns.breadthIdx;
+  row.real=true; if(ns.breadthIdx) row.bidx=ns.breadthIdx;
   if(!b) return;
   if(b.daily){ row.du=b.daily[0]; row.dd=b.daily[1]; }
   if(b.quarter) row.q=b.quarter;
@@ -1422,7 +1469,7 @@ function skelOff(){
 function loadHistory(){
   if(typeof fetch!=='function'){ setFresh('snap','Snapshot data'); return; }
   skelOn();
-  fetch('data/history.json').then(function(r){ if(!r.ok) throw new Error('history '+r.status); return r.json(); }).then(function(json){
+  fetch('data/history.json?v='+Date.now(), {cache:'no-cache'}).then(function(r){ if(!r.ok) throw new Error('history '+r.status); return r.json(); }).then(function(json){
     applyHistory(json);
     skelOff();
     var latest=DATES[DATES.length-1];
@@ -1749,7 +1796,7 @@ function applyRS(json){
 }
 function loadRS(){
   if(typeof fetch!=='function') return;
-  fetch('data/rs.json').then(function(r){ if(!r.ok) throw new Error('rs '+r.status); return r.json(); }).then(applyRS).catch(function(){ /* preview sample stays */ });
+  fetch('data/rs.json?v='+Date.now(), {cache:'no-cache'}).then(function(r){ if(!r.ok) throw new Error('rs '+r.status); return r.json(); }).then(applyRS).catch(function(){ /* preview sample stays */ });
 }
 function loadRSDate(date){
   if(typeof fetch!=='function') return;

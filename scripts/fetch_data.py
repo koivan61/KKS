@@ -493,13 +493,34 @@ def fetch_stooq(ticker: str) -> dict | None:
 
 
 def fetch_etf_ohlcv(tickers: list[str]) -> dict:
-    """ETF OHLCV via yfinance, Stooq per-ticker fallback for gaps."""
+    """ETF OHLCV via yfinance, Stooq fallback for gaps AND stale frames.
+
+    2026-12-30 incident: Yahoo returned RSP (the benchmark that sets the
+    session calendar) one session behind the other ETFs, so the run
+    appended no new session even though Dec 29 data existed. A frame
+    whose last date lags the freshest ETF by >0 sessions is refetched
+    from Stooq and kept only if Stooq is fresher.
+    """
     out = fetch_ohlcv(tickers, period="6mo")
     missing = [t for t in tickers if t not in out]
     for ticker in missing:
         got = fetch_stooq(ticker)
         if got is not None:
             out[ticker] = got["frame"]
+    if out:
+        freshest = max(frame.index[-1] for frame in out.values() if len(frame))
+        for ticker, frame in list(out.items()):
+            if ticker.startswith("^") or not len(frame):
+                continue
+            if frame.index[-1] < freshest:
+                print(f"{ticker} stale ({frame.index[-1]} < {freshest}); "
+                      "trying Stooq fallback ...")
+                got = fetch_stooq(ticker)
+                if got is not None and len(got["frame"]) and \
+                        got["frame"].index[-1] > frame.index[-1]:
+                    out[ticker] = got["frame"]
+                    print(f"{ticker} refreshed from Stooq to "
+                          f"{got['frame'].index[-1]}")
     return out
 
 
@@ -1623,6 +1644,12 @@ def main() -> int:
     if BENCHMARK not in etf_ohlcv:
         print("No benchmark data fetched; leaving history.json unchanged.")
         return 0
+    _bench_last = etf_ohlcv[BENCHMARK].index[-1]
+    _freshest = max(f.index[-1] for f in etf_ohlcv.values() if len(f))
+    if _bench_last < _freshest:
+        print(f"WARNING: benchmark {BENCHMARK} last={_bench_last} lags "
+              f"freshest ETF {_freshest}; sessions cap at benchmark date. "
+              "The retry cron run should heal this.", file=sys.stderr)
 
     print("Fetching constituent lists ...")
     constituents, spx_tickers, ndx_tickers = fetch_constituents()
