@@ -153,9 +153,6 @@ td .subname{display:block;font-weight:400;color:var(--muted);font-size:12px;marg
 .cot-marker{position:absolute;top:50%;width:3px;height:11px;border-radius:2px;transform:translate(-50%,-50%)}
 .cot-val{text-align:right;font-weight:800;font-size:12.5px}
 .foot-note{color:var(--muted2);font-size:12px;margin-top:14px;line-height:1.5}
-.tv-note{margin-top:16px;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center}
-.tv-note p{margin:0;color:var(--muted);font-size:12.5px;max-width:820px}
-.tv-note a{color:var(--green);font-weight:600;font-size:13px;white-space:nowrap}
 @media(max-width:1100px){.tape{grid-template-columns:repeat(4,1fr)}.main-grid{grid-template-columns:1fr 1fr}.pos-grid{grid-template-columns:1fr 1fr}.summary{grid-template-columns:1fr 1fr}}
 @media(max-width:680px){.wrap{padding:8px 10px 22px}.summary,.main-grid,.pos-grid{grid-template-columns:1fr}.tape{grid-template-columns:repeat(2,1fr)}.top-links{display:none}.balance{width:110px}.scard h2{font-size:20px}.subbar{padding:10px 12px 2px}}
 /* ---- Multi-page ---- */
@@ -313,6 +310,18 @@ body{display:flex;align-items:flex-start}
 .breadth-verdict{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:#d6d6d6;border:1px solid #8f8f8f;padding:12px 14px;margin:14px 0;font-size:14px}
 .breadth-verdict b{font-size:16px}
 .breadth-stale{background:#000;color:#fff;padding:10px 14px;margin:12px 0;font-weight:700}
+
+/* Breadth reader-friendly v2 */
+.breadth-verdict{border-radius:var(--radius);line-height:1.5}
+.breadth-verdict .v-main{font-size:17px}
+.breadth-verdict .v-sub{display:block;width:100%;color:#2e2e2e;font-size:13.5px}
+.sec-intro{color:#2e2e2e;font-size:13.5px;line-height:1.55;margin:0 2px 10px;max-width:980px}
+.bidx-card .meaning{color:#2e2e2e;font-size:13px;line-height:1.45;margin-top:4px;min-height:38px}
+.bidx-card .line-note{font-size:12.5px;color:var(--muted);margin-top:2px}
+.bidx-card .spark-cap{font-size:11.5px;color:var(--muted2);margin-top:2px}
+.stat-card .meaning{color:#2e2e2e;font-size:13px;line-height:1.45;margin-top:4px}
+.stat-card .reading{font-size:12.5px;font-weight:700;margin-top:9px;padding-top:8px;border-top:1px solid #a6a6a6;line-height:1.45}
+.toolbar .toolbar-label{font-size:12.5px;color:var(--muted);font-weight:700;margin-right:2px}
 </style>
 </head>
 <body>
@@ -402,10 +411,6 @@ body{display:flex;align-items:flex-start}
     <div class="tscroll"><table class="data" id="rsPreviewTable" style="margin-top:10px"></table></div>
   </section>
 
-  <div class="tv-note">
-    <p><b style="color:var(--text)">How this page works:</b> Pick a close date above ( − / + step through trading sessions, Latest jumps to the newest close). Every panel — tape, breadth, sectors, industries and positioning — re-renders for that close, benchmarked to RSP. 1M always means the trailing 21 sessions. Use the sidebar to switch between Debrief, Breadth, Market Strength, Industry Group Strength, Positioning, Liquid Leadership and RS Screener — the selected close carries across all seven pages.</p>
-    <a href="https://i-manage-risk.github.io/NEL/#debrief" target="_blank" rel="noopener">Original NEL ↗</a>
-  </div>
  </div><!-- /page-debrief -->
 
  <div class="page" id="page-environment"></div>
@@ -692,10 +697,10 @@ function bhExact(date){ for(var i=0;i<BHIST.length;i++){ if(BHIST[i].date===date
 // arrive via the breadth_idx field of data/history.json (see normalizeSession /
 // mergeBreadthHist). Sessions without bidx render "—" — values are never invented.
 var BIDX_DEFS=[
-  {key:'mmfi', sym:'MMFI', sub:'All 518 above 50D SMA', thr:40},
-  {key:'mmtw', sym:'MMTW', sub:'All 518 above 20D SMA', thr:50},
-  {key:'s5tw', sym:'S5TW', sub:'S&P 500 above 20D SMA', thr:50},
-  {key:'ndtw', sym:'NDTW', sub:'Nasdaq-100 above 20D SMA', thr:50}
+  {key:'mmfi', sym:'MMFI', meaning:'Share of S&P 500 + Nasdaq-100 stocks trading above their 50-day average — the medium-term trend.', thr:40},
+  {key:'mmtw', sym:'MMTW', meaning:'Share of S&P 500 + Nasdaq-100 stocks trading above their 20-day average — the short-term trend.', thr:50},
+  {key:'s5tw', sym:'S5TW', meaning:'Share of S&P 500 stocks trading above their 20-day average — short-term trend, large caps only.', thr:50},
+  {key:'ndtw', sym:'NDTW', meaning:'Share of Nasdaq-100 stocks trading above their 20-day average — short-term trend, tech-heavy names.', thr:50}
 ];
 function bidxSpark(vals){
   var W=200,H=36,pad=4;
@@ -719,23 +724,27 @@ function breadthIdxHTML(date, upto){
     var series=upto.filter(function(r){ return r.bidx && r.bidx[def.key]!=null; }).map(function(r){ return r.bidx[def.key]; });
     var prev=series.length>1?series[series.length-2]:null, prev5=series.length>5?series[series.length-6]:null;
     function dlt(x){ return x==null||v==null?'—':((v-x>0?'+':'')+(Math.round((v-x)*10)/10).toFixed(1)+' pp'); }
-    var verdict=v==null?'No data':(v>=def.thr?'Above '+def.thr+' line':'Below '+def.thr+' line');
+    var verdict=v==null?'No data':(v>=def.thr?'Above your line':'Below your line');
     var bar=v==null?0:Math.max(0,Math.min(100,v));
+    var gap=v==null?'':(Math.abs(Math.round((v-def.thr)*10)/10).toFixed(1)+' points '+(v>=def.thr?'above':'below'));
     return '<article class="bidx-card"><div class="sym">'+def.sym+' <span class="bidx-verdict '+(v!=null&&v>=def.thr?'pos':'neg')+'">'+verdict+'</span></div>'
+      +'<div class="meaning">'+def.meaning+'</div>'
       +'<div class="val">'+(v==null?'—':(Math.round(v*10)/10).toFixed(1)+'%')+'</div>'
-      +'<div class="sub">'+def.sub+'</div>'
-      +'<div class="bidx-bar" role="img" aria-label="'+def.sym+' '+(v==null?'no data':v+' percent, threshold '+def.thr)+'"><i style="width:'+bar+'%"></i><em style="left:'+def.thr+'%"></em></div>'
-      +'<div class="bidx-deltas"><span>1D <b>'+dlt(prev)+'</b></span><span>5D <b>'+dlt(prev5)+'</b></span><span>Line <b>'+def.thr+'%</b></span></div>'
+      +'<div class="line-note">Your line is '+def.thr+'%'+(gap?' — currently '+gap+' it':'')+'. The black tick on the bar marks your line.</div>'
+      +'<div class="bidx-bar" role="img" aria-label="'+def.sym+' '+(v==null?'no data':v+' percent, your line '+def.thr+' percent')+'"><i style="width:'+bar+'%"></i><em style="left:'+def.thr+'%"></em></div>'
+      +'<div class="bidx-deltas"><span>vs yesterday <b>'+dlt(prev)+'</b></span><span>vs 5 sessions ago <b>'+dlt(prev5)+'</b></span></div>'
       + bidxSpark(series)
+      +'<div class="spark-cap">Recent sessions</div>'
       +'</article>';
   }).join('');
-  return '<div class="sec-head" style="margin-top:18px"><h3>Breadth indexes <span class="sub">% of stocks above their moving average · close '+date+'</span></h3></div>'
+  return '<div class="sec-head" style="margin-top:18px"><h3>Are most stocks in an uptrend? <span class="sub">close '+date+'</span></h3></div>'
+    +'<p class="sec-intro">Each card is the share of stocks trading above their own moving average. Higher means more stocks are participating. Compare each reading with your line — MMFI 40%, the other three 50%.</p>'
     +'<section class="bidx-grid" aria-label="Breadth indexes">'+tiles+'</section>'
-    +'<p class="bidx-note">MMFI/MMTW cover the S&amp;P 500 + Nasdaq-100 universe (518 stocks), not the full ~5,000 US-listed universe. Index values start 2026-11-19.</p>';
+    +'<p class="bidx-note">MMFI and MMTW cover S&amp;P 500 + Nasdaq-100 stocks (518 names). S5TW is S&amp;P 500 only; NDTW is Nasdaq-100 only. Index history starts 2026-11-19.</p>';
 }
 
 var bPeriod='1M';
-var BPERIODS=[['1W','Fast',5],['1M','Swing',21],['3M','Trend',63],['6M','Cycle',126],['All','Real history',10000]];
+var BPERIODS=[['1W','5 sessions',5],['1M','21 sessions',21],['3M','63 sessions',63],['6M','126 sessions',126],['All','all real sessions',10000]];
 function breadthChart(rows){
   var W=920,H=270,pl=44,pr=56,pt=14,pb=26, iw=W-pl-pr, ih=H-pt-pb;
   var spMin=Math.min.apply(null,rows.map(function(r){return r.spx;})), spMax=Math.max.apply(null,rows.map(function(r){return r.spx;}));
@@ -783,7 +792,11 @@ function breadthVerdictHTML(date, upto){
   if(!cur||cur.bidx.mmfi==null) return stale;
   var b=cur.bidx, ok=(b.mmfi>=40)+(b.mmtw>=50)+(b.s5tw>=50)+(b.ndtw>=50);
   var word=ok===4?'Broad participation':ok>=2?'Mixed participation':'Narrow participation';
-  return stale+'<div class="breadth-verdict"><b>'+word+'</b><span>'+ok+' of 4 indexes above your lines</span><span>MMFI '+b.mmfi.toFixed(1)+'% / 40</span><span>MMTW '+b.mmtw.toFixed(1)+'% / 50</span><span>Close '+date+'</span></div>';
+  var plain=ok===4?'Most large-cap stocks are above their short- and medium-term averages, so the market move is broadly supported — not carried by a few names.'
+    :ok>=2?'Some trend measures are healthy and some are not. Participation is uneven, so be selective rather than assuming the whole market is moving together.'
+    :'Few stocks are above their averages. Whatever the index is doing, most stocks are not participating — treat strength as narrow until these readings recover.';
+  return stale+'<div class="breadth-verdict"><span class="v-main"><b>'+word+'</b> — '+ok+' of 4 breadth indexes are above your lines (close '+date+').</span>'
+    +'<span class="v-sub">'+plain+' MMFI is '+b.mmfi.toFixed(1)+'% against your 40% line; MMTW is '+b.mmtw.toFixed(1)+'% against your 50% line.</span></div>';
 }
 function renderBreadth(){
   var el=document.getElementById('page-environment'); if(!el) return;
@@ -792,15 +805,26 @@ function renderBreadth(){
   var win=BPERIODS.filter(function(p){return p[0]===bPeriod;})[0] || BPERIODS[1];
   var chartRows=upto.slice(-win[2]);
   function upDown(u,dn){ return '<div class="rowline"><span>Up</span><b class="pos">'+u.toLocaleString()+'</b></div><div class="rowline"><span>Down</span><b class="neg">'+dn.toLocaleString()+'</b></div>'; }
+  function balanceReading(u,dn,upText,downText){
+    if(u>dn) return '<div class="reading pos">'+upText+'</div>';
+    if(dn>u) return '<div class="reading neg">'+downText+'</div>';
+    return '<div class="reading">Evenly balanced — neither side is dominating.</div>';
+  }
+  function ratioReading(r){
+    if(r>1) return '<div class="reading pos">Above 1× — big up moves are outnumbering big down moves.</div>';
+    if(r<1) return '<div class="reading neg">Below 1× — big down moves are outnumbering big up moves.</div>';
+    return '<div class="reading">At 1× — big up and down moves are evenly matched.</div>';
+  }
+  var net=row.du-row.dd;
   var cards=
-    '<article class="stat-card"><div class="k">Daily ±4% moves</div><div class="big '+(row.du-row.dd>=0?'pos':'neg')+'">'+(row.du-row.dd>0?'+':'')+(row.du-row.dd).toLocaleString()+' net</div>'+upDown(row.du,row.dd)+'</article>'
-    +'<article class="stat-card"><div class="k">Quarter ±25%</div><div class="big">'+(row.q[0]+row.q[1]).toLocaleString()+' stocks</div>'+upDown(row.q[0],row.q[1])+'</article>'
-    +'<article class="stat-card"><div class="k">34-session ±13%</div><div class="big">'+(row.s[0]+row.s[1]).toLocaleString()+' stocks</div>'+upDown(row.s[0],row.s[1])+'</article>'
-    +'<article class="stat-card"><div class="k">Month ±25%</div><div class="big">'+(row.m25[0]+row.m25[1]).toLocaleString()+' stocks</div>'+upDown(row.m25[0],row.m25[1])+'</article>'
-    +'<article class="stat-card"><div class="k">Month ±50%</div><div class="big">'+(row.m50[0]+row.m50[1]).toLocaleString()+' stocks</div>'+upDown(row.m50[0],row.m50[1])+'</article>'
-    +'<article class="stat-card"><div class="k">5D ratio</div><div class="big '+(row.r5>=1?'pos':'neg')+'">'+row.r5.toFixed(2)+'×</div><div class="rowline"><span>Up ÷ down thrust, 5 sessions</span></div></article>'
-    +'<article class="stat-card"><div class="k">10D ratio</div><div class="big '+(row.r10>=1?'pos':'neg')+'">'+row.r10.toFixed(2)+'×</div><div class="rowline"><span>Up ÷ down thrust, 10 sessions</span></div></article>'
-    +'<article class="stat-card"><div class="k">Above 40D average</div><div class="big">'+row.above+'%</div><div class="rowline"><span>SPX</span><b>'+row.spx.toLocaleString()+' <span class="'+cls(row.pct)+'">'+fmt(row.pct)+'</span></b></div></article>';
+    '<article class="stat-card"><div class="k">Big moves today</div><div class="meaning">S&amp;P 500 stocks that rose or fell at least 4% in the latest session.</div><div class="big '+(net>0?'pos':net<0?'neg':'')+'">'+(net===0?'Even':(net>0?'+':'')+net.toLocaleString()+' net')+'</div>'+upDown(row.du,row.dd)+balanceReading(row.du,row.dd,'More stocks made big gains than big losses today.','More stocks made big losses than big gains today.')+'</article>'
+    +'<article class="stat-card"><div class="k">Big moves this quarter</div><div class="meaning">S&amp;P 500 stocks up or down at least 25% over the quarter.</div><div class="big">'+(row.q[0]+row.q[1]).toLocaleString()+' stocks</div>'+upDown(row.q[0],row.q[1])+balanceReading(row.q[0],row.q[1],'More big quarterly winners than losers.','More big quarterly losers than winners.')+'</article>'
+    +'<article class="stat-card"><div class="k">Big moves, last 34 sessions</div><div class="meaning">S&amp;P 500 stocks up or down at least 13% over the last 34 sessions.</div><div class="big">'+(row.s[0]+row.s[1]).toLocaleString()+' stocks</div>'+upDown(row.s[0],row.s[1])+balanceReading(row.s[0],row.s[1],'More stocks have made a large gain than a large loss recently.','More stocks have made a large loss than a large gain recently.')+'</article>'
+    +'<article class="stat-card"><div class="k">Big moves this month</div><div class="meaning">S&amp;P 500 stocks up or down at least 25% over the month.</div><div class="big">'+(row.m25[0]+row.m25[1]).toLocaleString()+' stocks</div>'+upDown(row.m25[0],row.m25[1])+balanceReading(row.m25[0],row.m25[1],'Monthly momentum is leaning positive.','Monthly momentum is leaning negative.')+'</article>'
+    +'<article class="stat-card"><div class="k">Extreme moves this month</div><div class="meaning">S&amp;P 500 stocks up or down at least 50% over the month — rare, very large moves.</div><div class="big">'+(row.m50[0]+row.m50[1]).toLocaleString()+' stocks</div>'+upDown(row.m50[0],row.m50[1])+balanceReading(row.m50[0],row.m50[1],'Extreme monthly moves are mostly gains.','Extreme monthly moves are mostly losses.')+'</article>'
+    +'<article class="stat-card"><div class="k">5-day buying pressure</div><div class="meaning">Big up moves divided by big down moves over the last 5 sessions.</div><div class="big '+(row.r5>1?'pos':row.r5<1?'neg':'')+'">'+row.r5.toFixed(2)+'×</div>'+ratioReading(row.r5)+'</article>'
+    +'<article class="stat-card"><div class="k">10-day buying pressure</div><div class="meaning">Big up moves divided by big down moves over the last 10 sessions.</div><div class="big '+(row.r10>1?'pos':row.r10<1?'neg':'')+'">'+row.r10.toFixed(2)+'×</div>'+ratioReading(row.r10)+'</article>'
+    +'<article class="stat-card"><div class="k">Stocks above their 40-day average</div><div class="meaning">Share of S&amp;P 500 stocks trading above their 40-day average price.</div><div class="big">'+row.above+'%</div><div class="rowline"><span>S&amp;P 500 index (SPX)</span><b>'+row.spx.toLocaleString()+' <span class="'+cls(row.pct)+'">'+fmt(row.pct)+'</span></b></div><div class="reading '+(row.above>50?'pos':row.above<50?'neg':'')+'">'+(row.above>50?'More than half of stocks are above their 40-day average.':row.above<50?'Fewer than half of stocks are above their 40-day average.':'Exactly half of stocks are above their 40-day average.')+'</div></article>';
   var btns=BPERIODS.map(function(p){ return '<button class="tbtn'+(p[0]===bPeriod?' active':'')+'" data-bp="'+p[0]+'">'+p[0]+(p[1]?'<span class="tl">'+p[1]+'</span>':'')+'</button>'; }).join('');
   var hist=upto.slice().reverse().map(function(r){
     return '<tr><td class="name">'+r.date+'</td><td class="pos" style="font-weight:700">'+r.du.toLocaleString()+'</td><td class="neg" style="font-weight:700">'+r.dd.toLocaleString()+'</td>'
@@ -812,16 +836,19 @@ function renderBreadth(){
       +'<td style="font-weight:700">'+r.above+'%</td><td>'+(r.bidx&&r.bidx.mmfi!=null?r.bidx.mmfi.toFixed(1)+'%':'—')+'</td><td>'+(r.bidx&&r.bidx.mmtw!=null?r.bidx.mmtw.toFixed(1)+'%':'—')+'</td><td>'+r.spx.toLocaleString()+'</td></tr>';
   }).join('');
   el.innerHTML=
-    '<h2 class="page-title">Breadth</h2><p class="page-sub">Market environment · close '+date+' · participation and thrust · S&P 500 constituents for counts, S&P 500 + Nasdaq-100 for indexes</p>'
-    +'<div class="toolbar" role="group" aria-label="Breadth period">'+btns+'</div>'
+    '<h2 class="page-title">Breadth</h2><p class="page-sub">Is the market move broad or narrow? · close '+date+' · big-move counts cover S&amp;P 500 stocks; trend indexes cover S&amp;P 500 + Nasdaq-100</p>'
     + breadthVerdictHTML(date, upto)
-    +'<section class="stat-grid">'+cards+'</section>'
     + breadthIdxHTML(date, upto)
-    +'<section class="bigchart"><div class="panel-head"><div><h3 style="margin:0;font-size:15px">MMFI / MMTW vs your lines</h3><p style="margin:3px 0 0;color:var(--muted);font-size:12.5px">MMFI line 40 · MMTW/S5TW/NDTW line 50 · real sessions only</p></div></div>'+bidxChart(chartRows)+'</section>'
-    +'<section class="bigchart"><div class="panel-head"><div><h3 style="margin:0;font-size:15px">Above 40-day average vs SPX</h3><p style="margin:3px 0 0;color:var(--muted);font-size:12.5px">'+win[0]+(win[1]?' · '+win[1]:'')+' window · '+chartRows.length+' real sessions</p></div></div>'+breadthChart(chartRows)+'</section>'
+    +'<div class="toolbar" role="group" aria-label="Chart window"><span class="toolbar-label">Chart window:</span>'+btns+'</div>'
+    +'<section class="bigchart"><div class="panel-head"><div><h3 style="margin:0;font-size:15px">Trend indexes vs your lines</h3><p style="margin:3px 0 0;color:var(--muted);font-size:12.5px">MMFI is judged against 40%; MMTW, S5TW and NDTW against 50%. Dashed lines mark those levels. Real sessions only.</p></div></div>'+bidxChart(chartRows)+'</section>'
+    +'<div class="sec-head"><h3>Big moves (thrust) <span class="sub">S&amp;P 500 stocks only · close '+date+'</span></h3></div>'
+    +'<p class="sec-intro">These cards count how many S&amp;P 500 stocks are making unusually large moves. More big gains than big losses means buying pressure is broad; more big losses means selling pressure is broad. They do not cover the whole US market.</p>'
+    +'<section class="stat-grid">'+cards+'</section>'
+    +'<section class="bigchart"><div class="panel-head"><div><h3 style="margin:0;font-size:15px">Stocks above their 40-day average vs the S&amp;P 500</h3><p style="margin:3px 0 0;color:var(--muted);font-size:12.5px">Showing '+win[0]+' ('+win[1]+') · '+chartRows.length+' real sessions. If the index rises while this share falls, fewer stocks are carrying the move.</p></div></div>'+breadthChart(chartRows)+'</section>'
     +'<div class="sec-head"><h3>History <span class="sub">'+upto.length+' sessions · '+upto[0].date+' to '+date+'</span></h3></div>'
-    +'<section class="panel"><div class="tscroll"><table class="data" aria-label="Breadth history"><thead><tr><th>Date</th><th>Daily ±4% Up</th><th>Daily ±4% Down</th><th>5D ratio</th><th>10D ratio</th><th class="opt">Quarter ±25% Up</th><th class="opt">Quarter ±25% Down</th><th class="opt">Month ±25% Up</th><th class="opt">Month ±25% Down</th><th class="opt">Month ±50% Up</th><th class="opt">Month ±50% Down</th><th>34D ±13% Up</th><th>34D ±13% Down</th><th>Above 40D</th><th>MMFI</th><th>MMTW</th><th>SPX</th></tr></thead><tbody>'+hist+'</tbody></table></div>'
-    +'<p class="foot-note">Breadth counts cover S&P 500 constituents (pipeline universe); indexes cover S&P 500 + Nasdaq-100. Counts are not full-market Stockbee counts. Intraday &amp; daily prices via Stooq / Yahoo Finance; charts reference TradingView. Data loads from data/history.json when available; otherwise the embedded snapshot is shown.</p></section>';
+    +'<p class="sec-intro">One row per close, newest first. “Big up / big down” counts S&amp;P 500 stocks moving at least the stated percentage; buying-pressure ratios above 1× mean big up moves outnumber big down moves.</p>'
+    +'<section class="panel"><div class="tscroll"><table class="data" aria-label="Breadth history"><thead><tr><th>Date</th><th>Big up today (≥4%)</th><th>Big down today (≥4%)</th><th>5-day buying pressure</th><th>10-day buying pressure</th><th class="opt">Quarter up (≥25%)</th><th class="opt">Quarter down (≥25%)</th><th class="opt">Month up (≥25%)</th><th class="opt">Month down (≥25%)</th><th class="opt">Month up (≥50%)</th><th class="opt">Month down (≥50%)</th><th>34 sessions up (≥13%)</th><th>34 sessions down (≥13%)</th><th>Above 40-day avg</th><th>MMFI</th><th>MMTW</th><th>SPX</th></tr></thead><tbody>'+hist+'</tbody></table></div>'
+    +'<p class="foot-note">Universe, stated plainly: big-move counts cover S&amp;P 500 constituents only. MMFI/MMTW cover S&amp;P 500 + Nasdaq-100 (518 stocks); S5TW is S&amp;P 500 only and NDTW is Nasdaq-100 only. Prices via Stooq / Yahoo Finance. Data loads from data/history.json when available; otherwise the embedded snapshot is shown.</p></section>';
   var bs=el.querySelectorAll('[data-bp]');
   for(var i=0;i<bs.length;i++) bs[i].addEventListener('click', function(){ bPeriod=this.getAttribute('data-bp'); renderBreadth(); });
 }
